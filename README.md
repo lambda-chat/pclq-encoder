@@ -4,7 +4,7 @@ Polar-Coded Lattice Quantization（PCLQ）を試すための非公式 CPU 参照
 
 ## まず試す
 
-Git、[mise](https://mise.jdx.dev/)、Make、C++17 コンパイラが必要です。Python と uv は mise が導入します。mise.toml の内容を確認してから、このプロジェクトを信頼してください。
+Git、[mise](https://mise.jdx.dev/)、Make、`-std=c++23` をサポートする C++ コンパイラが必要です。Python と uv は mise が導入します。mise.toml の内容を確認してから、このプロジェクトを信頼してください。
 
 ```sh
 git clone https://github.com/lambda-chat/pclq-encoder.git
