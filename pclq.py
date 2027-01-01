@@ -1,5 +1,6 @@
 """4 bpw PCLQ reference encoder, archive order [K,N]."""
 
+from assets import TABLE, TABLE_SHA, checked
 import ctypes as ct
 from pathlib import Path
 import sys
@@ -10,7 +11,7 @@ KRT = ROOT / "vendor/kumiko"
 sys.path.insert(0, str(KRT / "krt"))
 import pclq_tables
 
-T = pclq_tables.load_pclq_n16k_table(KRT / "tables/pclq_n16k_4p00b.bin")
+T = pclq_tables.load_pclq_n16k_table(checked(TABLE, TABLE_SHA))
 N = 16384
 START = 8 + T["k0"] + T["k1"]
 MASK, FROZEN = [

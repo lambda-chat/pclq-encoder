@@ -4,21 +4,43 @@ Polar-Coded Lattice Quantization（PCLQ）を試すための非公式 CPU 参照
 
 ## まず試す
 
-Git、[uv](https://docs.astral.sh/uv/)、Make、C++17 コンパイラが必要です。動作確認環境は macOS arm64、Apple Clang、CPython 3.12.16 です。
+Git、[mise](https://mise.jdx.dev/)、Make、C++17 コンパイラが必要です。Python と uv は mise が導入します。mise.toml の内容を確認してから、このプロジェクトを信頼してください。
 
 ```sh
 git clone https://github.com/lambda-chat/pclq-encoder.git
 cd pclq-encoder
+mise trust mise.toml
 ./setup.sh
-.venv/bin/python -m unittest -v
-.venv/bin/python benchmark.py
+mise run test
+mise run benchmark
 ```
 
-セットアップは [Kumiko の固定コミット](https://github.com/Altena-Works/kumiko-runtime/tree/4069692aee320c4e007b87b5269e4024f279851b) を vendor/kumiko に取得し、仮想環境と 3 つの共有ライブラリを作ります。外部ソースのライセンスと NOTICE は取得先を参照してください。テストは assert を使うので Python の最適化オプションを外してください。
+既存のチェックアウトも更新後に同じ手順でセットアップできます。uv はプロジェクト直下の .venv を同期するため、以前の Python 環境や手動追加したパッケージを残したい場合は事前に .venv を退避してください。
+
+### 固定しているもの
+
+| 対象 | 固定方法 |
+| --- | --- |
+| CPython 3.15.3 / uv 0.14.0 | [mise.toml](mise.toml) と [mise.lock](mise.lock) に OS ごとの配布 URL と SHA-256 を記録。setup.sh が mise install --locked を実行 |
+| NumPy 2.6.0 / PyTorch 2.16.0 / safetensors 0.8.0 と間接依存 | [pyproject.toml](pyproject.toml) と [uv.lock](uv.lock) でバージョンと配布物のハッシュを固定。uv sync --locked --no-build で同期 |
+| Kumiko Runtime | [固定コミット](https://github.com/Altena-Works/kumiko-runtime/tree/4069692aee320c4e007b87b5269e4024f279851b) を vendor/kumiko に取得し、HEAD と作業ツリーを確認 |
+| 4 bpw テーブル | [assets.py](assets.py) の SHA-256 とセットアップ時・読み込み時に照合 |
+| Glimmer INT4（任意） | リビジョン、インデックス、全 4 シャードの SHA-256 を記録。必要なファイルだけ検証 |
+
+ロック対象は macOS arm64 と Linux x86_64 です。Linux では PyTorch の CPU wheel を指定しています。macOS arm64 でビルドと実行を確認し、Linux は依存関係の解決を確認しました。mise 自体、Git、Make、C++ コンパイラ、OS SDK はホスト環境に依存します。検証時は mise 2026.12.21、GNU Make 3.81、Apple Clang 21.0.0 を使用しました。共有ライブラリ 3 本は毎回再ビルドします。外部ソースのライセンスと NOTICE は取得先を参照してください。
+
+依存関係を意図的に更新する場合は、mise.toml と pyproject.toml を合わせて変更し、以下でロックを再生成します。差分の URL とハッシュを確認してから再度セットアップし、テストとベンチマークを実行してください。
+
+```sh
+mise trust mise.toml
+mise lock -p macos-arm64,linux-x64 python uv
+mise install --locked python uv
+"$(mise which uv)" lock --python "$(mise which python)"
+```
 
 ### 期待される結果
 
-単体テストは 4 件です。Polar 変換の対合性、ゼロ・外れ値・定数などの境界条件、不正な入力、複数タイルの行列変換を検査します。
+単体テストは 7 件です。ファイル取得時のハッシュ不一致・検証済みファイルの再利用に加え、Polar 変換の対合性、ゼロ・外れ値・定数などの境界条件、不正な入力、複数タイルの行列変換を検査します。
 
 [ベンチマークの実測値](results/benchmark.json) は NumPy の標準正規乱数をシード 0、1、2 で各 16 ブロック、合計 786,432 要素生成した結果です。リストサイズは 16 です。
 
@@ -50,13 +72,13 @@ projection.py は保存した投影を読み直し、公式の transcode_proj_to
 
 ```sh
 mkdir -p artifacts
-uvx --from huggingface_hub hf download meta-models/Muse-Glimmer-1.5-30B-INT4 \
-  model.safetensors.index.json model-00001-of-00004.safetensors \
-  --revision a40eef960bfbb0afd41ced4ba1fc168f46d968bf --local-dir models/glimmer
+mise run glimmer
 .venv/bin/python projection.py models/glimmer artifacts/k_proj.pt \
   --name model.language_model.layers.0.self_attn.k_proj --width 16 --jobs 3
 .venv/bin/python restore.py artifacts/k_proj.pt artifacts/k_proj.npy
 ```
+
+mise run glimmer はダウンロードした一時ファイルを検証後に保存します。既存ファイルのハッシュが異なる場合は上書きせず停止します。projection.py も対象のインデックスと使用する各シャードを読み込み前に照合します。任意の行列には上記の .npy 入力を使ってください。
 
 [実測値](results/k_proj.json) は 256 × 6656 の全 104 タイル、公式の二つの復号経路の最大差 0、重みの相対誤差 6.36%、出力の相対誤差 6.30% でした。復号経路どうしの一致と、圧縮による元データからの誤差は異なる指標です。
 

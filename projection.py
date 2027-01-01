@@ -1,5 +1,6 @@
 """Generate a single Kumiko archive projection from a dense matrix or Glimmer QAT weights."""
 
+from assets import INDEX, HASHES, checked
 import argparse
 import json
 import os
@@ -17,13 +18,15 @@ os.environ["PCLQ_RT_CPU_LIB"] = str(ROOT / "libpclq_rt_cpu.so")
 def load_glimmer(base, name):
     from safetensors import safe_open
 
-    index = json.loads((base / "model.safetensors.index.json").read_text())[
-        "weight_map"
-    ]
+    index = json.loads(checked(base / INDEX, HASHES[INDEX]).read_text())["weight_map"]
+    files = {}
 
     def get(suffix):
         key = name + ".weight_" + suffix
-        with safe_open(base / index[key], framework="pt") as f:
+        shard = index[key]
+        if shard not in files:
+            files[shard] = checked(base / shard, HASHES[shard])
+        with safe_open(files[shard], framework="pt") as f:
             return f.get_tensor(key)
 
     p = get("packed")

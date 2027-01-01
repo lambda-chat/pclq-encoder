@@ -1,0 +1,16 @@
+[tools]
+python = "3.15.3"
+uv = "0.14.0"
+
+[tasks.setup]
+run = "./setup.sh"
+
+[tasks.test]
+run = ".venv/bin/python -m unittest -v"
+
+[tasks.benchmark]
+run = ".venv/bin/python benchmark.py"
+
+[tasks.glimmer]
+description = "Download and verify the optional Glimmer index and first shard (~5 GiB)"
+run = ".venv/bin/python assets.py glimmer"
