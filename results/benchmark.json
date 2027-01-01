@@ -1,0 +1,14 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "width": 16,
+  "blocks": 48,
+  "weights": 786432,
+  "mse": 0.004067510390757273,
+  "gap_packet_db": 0.17703831629070627,
+  "gap_with_rms_db": 0.1829178083935184,
+  "decoder_max_diff": 0
+}

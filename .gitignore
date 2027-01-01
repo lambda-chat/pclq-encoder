@@ -1,0 +1,14 @@
+.venv/
+vendor/
+__pycache__/
+.ruff_cache/
+*.so
+*.dylib
+*.pt
+*.bin
+*.npy
+*.safetensors
+.DS_Store
+.env*
+models/
+artifacts/

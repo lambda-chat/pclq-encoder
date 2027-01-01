@@ -1,0 +1,11 @@
+{
+  "shape": [
+    256,
+    6656
+  ],
+  "packets": 104,
+  "archive_rt_max_diff": 0.0,
+  "encoder_max_diff": 4.832836566492915e-07,
+  "weight_relative_rmse": 0.06361710280179977,
+  "output_relative_rmse": 0.06300231069326401
+}
